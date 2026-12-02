@@ -2,7 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { supabase } from '../../../lib/supabase'
-import { formatDateTime } from '../lib/queries'
+import { formatDateTime, getActiveSemester } from '../lib/queries'
+
+const MEETING_STATUSES = ['present', 'excused', 'unexcused']
+
+const EXCUSE_LABELS = {
+  pending: 'Excuse pending review',
+  approved: 'Excuse approved',
+  denied: 'Excuse denied',
+}
 import Topbar from '../components/Topbar'
 import { BrotherPageSkeleton } from '../../../components/Skeleton'
 
@@ -79,7 +87,10 @@ export default function Attendance({ profile }) {
   const [eventAttendance, setEventAttendance] = useState([])
   const [meetingAttendance, setMeetingAttendance] = useState([])
   const [upcomingMeetings, setUpcomingMeetings] = useState([])
+  // event_id -> status of the brother's most recent excuse form for it
   const [formsByEvent, setFormsByEvent] = useState({})
+  const [semester, setSemester] = useState(null)
+  const [meetingFilter, setMeetingFilter] = useState('all') // 'all' | one of MEETING_STATUSES
   const [excuseTarget, setExcuseTarget] = useState(null)
   const [searchParams, setSearchParams] = useSearchParams()
   const excuseFormRef = useRef(null)
@@ -107,7 +118,8 @@ export default function Attendance({ profile }) {
     setError(null)
     try {
       const now = new Date().toISOString()
-      const [attendanceRes, meetingRes, formsRes, upcomingRes] = await Promise.all([
+      const [activeSemester, attendanceRes, meetingRes, formsRes, upcomingRes] = await Promise.all([
+        getActiveSemester(),
         supabase
           .from('attendance')
           .select('*, events(*)')
@@ -118,8 +130,9 @@ export default function Attendance({ profile }) {
           .eq('member_id', profile.id),
         supabase
           .from('missing_meeting_forms')
-          .select('event_id')
-          .eq('member_id', profile.id),
+          .select('event_id, status, created_at')
+          .eq('member_id', profile.id)
+          .order('created_at', { ascending: true }),
         supabase
           .from('events')
           .select('*')
@@ -138,9 +151,15 @@ export default function Attendance({ profile }) {
           .filter((r) => r.events)
           .sort((a, b) => new Date(b.events.starts_at) - new Date(a.events.starts_at))
 
+      // Ordered oldest-first, so the latest form for each event wins.
+      // Voided forms (event cancelled) don't count as an open excuse.
       const formMap = {}
-      for (const f of formsRes.data) formMap[f.event_id] = true
+      for (const f of formsRes.data) {
+        if (f.status === 'voided') continue
+        formMap[f.event_id] = f.status
+      }
 
+      setSemester(activeSemester)
       setEventAttendance(sortByStartsDesc(attendanceRes.data))
       setMeetingAttendance(sortByStartsDesc(meetingRes.data))
       setUpcomingMeetings(upcomingRes.data || [])
@@ -157,6 +176,16 @@ export default function Attendance({ profile }) {
     load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.id])
+
+  const semesterMeetings = semester
+    ? meetingAttendance.filter((row) => row.events.semester_id === semester.id)
+    : meetingAttendance
+  const meetingCounts = Object.fromEntries(MEETING_STATUSES.map((s) => [s, 0]))
+  for (const row of semesterMeetings) {
+    if (row.status in meetingCounts) meetingCounts[row.status] += 1
+  }
+  const filteredMeetings =
+    meetingFilter === 'all' ? meetingAttendance : meetingAttendance.filter((row) => row.status === meetingFilter)
 
   return (
     <div>
@@ -192,6 +221,11 @@ export default function Attendance({ profile }) {
           }}
         >
           Meetings
+          {meetingCounts.unexcused > 0 && (
+            <span className="tab-count" aria-label={`${meetingCounts.unexcused} unexcused`}>
+              {meetingCounts.unexcused}
+            </span>
+          )}
         </button>
       </div>
       )}
@@ -213,6 +247,27 @@ export default function Attendance({ profile }) {
 
       {!loading && tab === 'meetings' && (
         <>
+          <p className="section-head">{semester ? semester.name : 'All time'} — meeting record</p>
+          <div className="meeting-summary" role="group" aria-label="Filter past meetings by status">
+            {MEETING_STATUSES.map((status) => (
+              <button
+                key={status}
+                type="button"
+                className={`meeting-summary-tile ${status} ${meetingFilter === status ? 'active' : ''}`}
+                aria-pressed={meetingFilter === status}
+                onClick={() => setMeetingFilter(meetingFilter === status ? 'all' : status)}
+              >
+                <span className="meeting-summary-count">{meetingCounts[status]}</span>
+                <span className="meeting-summary-label">{status}</span>
+              </button>
+            ))}
+          </div>
+          {meetingCounts.unexcused > 0 && (
+            <p className="note-text meeting-summary-note">
+              Missed a meeting for a valid reason? Tap "Request excusal" on it below and E-Board will review it.
+            </p>
+          )}
+
           {upcomingMeetings.length > 0 && (
             <>
               <p className="section-head">Upcoming — submit excuse in advance</p>
@@ -241,18 +296,46 @@ export default function Attendance({ profile }) {
             </>
           )}
 
-          <p className="section-head">Past meetings</p>
+          <div className="section-head-row">
+            <p className="section-head">
+              Past meetings{meetingFilter !== 'all' && <> &middot; {meetingFilter}</>}
+            </p>
+            {meetingFilter !== 'all' && (
+              <button type="button" className="link-button" onClick={() => setMeetingFilter('all')}>
+                Show all
+              </button>
+            )}
+          </div>
           <div className="card">
-            {meetingAttendance.length === 0 && <p className="empty-state">No meeting records yet.</p>}
-            {meetingAttendance.map((row) => (
-              <div className="list-item" key={row.id}>
-                <div className="title">{row.events.name}</div>
-                <div className="meta">{formatDateTime(row.events.starts_at)}</div>
-                <div style={{ marginTop: '0.35rem' }}>
-                  <span className={`status-badge ${row.status}`}>{row.status}</span>
+            {filteredMeetings.length === 0 && (
+              <p className="empty-state">
+                {meetingFilter === 'all' ? 'No meeting records yet.' : `No ${meetingFilter} meetings.`}
+              </p>
+            )}
+            {filteredMeetings.map((row) => {
+              const excuseStatus = formsByEvent[row.event_id]
+              return (
+                <div className="list-item" key={row.id}>
+                  <div className="title">{row.events.name}</div>
+                  <div className="meta">{formatDateTime(row.events.starts_at)}</div>
+                  <div className="meeting-row-badges">
+                    <span className={`status-badge ${row.status}`}>{row.status}</span>
+                    {excuseStatus && row.status !== 'present' && (
+                      <span className={`status-badge ${excuseStatus}`}>{EXCUSE_LABELS[excuseStatus]}</span>
+                    )}
+                    {row.status === 'unexcused' && !excuseStatus && (
+                      <button
+                        type="button"
+                        className="btn secondary small"
+                        onClick={() => setExcuseTarget({ event_id: row.event_id, member_id: profile.id })}
+                      >
+                        Request excusal
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </>
       )}
