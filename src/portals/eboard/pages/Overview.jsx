@@ -35,6 +35,7 @@ export default function Overview() {
   const [eventCount, setEventCount] = useState(0)
   const [pendingFormCount, setPendingFormCount] = useState(0)
   const [lowerThresholdCount, setLowerThresholdCount] = useState(0)
+  const [inactiveRequestCount, setInactiveRequestCount] = useState(0)
   const [flaggedMembers, setFlaggedMembers] = useState([])
   const [upcomingEvents, setUpcomingEvents] = useState([])
   const [recentMeetings, setRecentMeetings] = useState([])
@@ -67,6 +68,7 @@ export default function Overview() {
           eventsCountRes,
           mmfCountRes,
           ltaCountRes,
+          inactiveCountRes,
           semesterMeetingsRes,
           upcomingRes,
           recentMeetingsRes,
@@ -84,6 +86,7 @@ export default function Overview() {
             .from('lower_threshold_applications')
             .select('id', { count: 'exact', head: true })
             .eq('status', 'pending'),
+          supabase.from('inactive_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
           supabase.from('events').select('id').eq('semester_id', activeSemester.id).eq('category', 'meeting'),
           supabase
             .from('events')
@@ -160,6 +163,7 @@ export default function Overview() {
           setEventCount(eventsCountRes.count || 0)
           setPendingFormCount(mmfCountRes.count || 0)
           setLowerThresholdCount(ltaCountRes.count || 0)
+          setInactiveRequestCount(inactiveCountRes.count || 0)
           setFlaggedMembers(flagged)
           setUpcomingEvents(upcomingRes.data || [])
           setRecentMeetings(recentMeetingsWithCounts)
@@ -182,7 +186,7 @@ export default function Overview() {
 
   if (loading) return <EboardPageSkeleton variant="overview" />
 
-  const totalPendingForms = pendingFormCount + lowerThresholdCount
+  const totalPendingForms = pendingFormCount + lowerThresholdCount + inactiveRequestCount
   const lastSyncAt = localStorage.getItem(LAST_SYNC_STORAGE_KEY)
   const syncStale = !lastSyncAt || Date.now() - new Date(lastSyncAt).getTime() > 24 * 60 * 60 * 1000
 
@@ -200,6 +204,15 @@ export default function Overview() {
     attentionItems.push({
       key: 'lta',
       title: `${lowerThresholdCount} lower threshold application${lowerThresholdCount === 1 ? '' : 's'}`,
+      sub: 'Awaiting approval',
+      badge: 'Review',
+      to: '/eboard/forms',
+    })
+  }
+  if (inactiveRequestCount > 0) {
+    attentionItems.push({
+      key: 'inactive',
+      title: `${inactiveRequestCount} inactive request${inactiveRequestCount === 1 ? '' : 's'}`,
       sub: 'Awaiting approval',
       badge: 'Review',
       to: '/eboard/forms',

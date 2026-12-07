@@ -83,7 +83,7 @@ function GraduateBrothers({ onGraduated }) {
     const { data, error: queryError } = await supabase
       .from('members')
       .select('id, full_name, pledge_class, email, status')
-      .in('status', ['active', 'probation'])
+      .in('status', ['active', 'probation', 'inactive'])
       .order('full_name')
     if (queryError) {
       setError(queryError.message)

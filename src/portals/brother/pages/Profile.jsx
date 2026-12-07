@@ -5,6 +5,8 @@ import { signOut } from '../../../lib/auth'
 import { getActiveSemester } from '../lib/queries'
 import Topbar, { initials } from '../components/Topbar'
 import { BrotherPageSkeleton } from '../../../components/Skeleton'
+import { uploadProof } from '../../../lib/proofs'
+import InactiveRequestCard from '../components/InactiveRequestCard'
 
 const PHONE_RE = /^[0-9()+\-.\s]{7,20}$/
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
@@ -144,16 +146,13 @@ function ApplicationForm({ profile, semester, onClose, onSubmitted }) {
     }
     setSubmitting(true)
     try {
-      const path = `lower-threshold/${profile.id}/${semester.id}-${Date.now()}-${file.name}`
-      const { error: uploadError } = await supabase.storage.from('proofs').upload(path, file)
-      if (uploadError) throw uploadError
-      const { data: publicUrlData } = supabase.storage.from('proofs').getPublicUrl(path)
+      const proofPath = await uploadProof('lower-threshold', profile.id, file, semester.id)
 
       const { error: insertError } = await supabase.from('lower_threshold_applications').insert({
         member_id: profile.id,
         semester_id: semester.id,
         reason,
-        proof_url: publicUrlData.publicUrl,
+        proof_url: proofPath,
       })
       if (insertError) {
         if (insertError.code === '23505') {
@@ -352,6 +351,8 @@ export default function Profile({ profile }) {
           </>
         )}
       </div>
+
+      <InactiveRequestCard profile={profile} semester={semester} semesterLoading={loading} />
 
       <div className="card">
         <h2>Improvement plans</h2>

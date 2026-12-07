@@ -16,7 +16,7 @@ import { EboardPageSkeleton } from '../../../components/Skeleton'
 
 const POST_ADJUSTMENT_URL = import.meta.env.VITE_POST_ADJUSTMENT_URL
 const ADJUSTMENT_CATEGORIES = ['adjustment', ...POINT_CATEGORIES, ...EXTRA_POINT_CATEGORIES, 'meeting']
-const STATUS_OPTIONS = ['active', 'probation', 'suspended', 'alumni', 'archived']
+const STATUS_OPTIONS = ['active', 'probation', 'inactive', 'suspended', 'alumni', 'archived']
 
 function roleLabel(role) {
   if (role === 'eboard') return 'E-Board'

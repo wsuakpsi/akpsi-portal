@@ -12,7 +12,7 @@ import { isOverAbsenceLimit } from '../../../lib/absences'
 const INVITE_BROTHER_URL = import.meta.env.VITE_INVITE_BROTHER_URL
 
 const ROLES = ['brother', 'eboard', 'committee_head']
-const STATUSES = ['active', 'probation', 'suspended']
+const STATUSES = ['active', 'probation', 'inactive', 'suspended']
 
 function InviteBrotherForm({ onClose, onAdded }) {
   const [fullName, setFullName] = useState('')
@@ -268,6 +268,7 @@ export default function Brothers() {
 
   const lowerCount = members.filter((m) => thresholdByMember[m.id] === 'approved').length
   const suspendedCount = members.filter((m) => m.status === 'suspended').length
+  const inactiveCount = members.filter((m) => m.status === 'inactive').length
 
   return (
     <div className="eboard-main">
@@ -275,7 +276,7 @@ export default function Brothers() {
         <div>
           <h1>Brothers</h1>
           <p className="page-subtitle">
-            {members.length} members &middot; {lowerCount} on lower threshold &middot; {suspendedCount} suspended
+            {members.length} members &middot; {lowerCount} on lower threshold &middot; {inactiveCount} inactive &middot; {suspendedCount} suspended
           </p>
         </div>
       </div>

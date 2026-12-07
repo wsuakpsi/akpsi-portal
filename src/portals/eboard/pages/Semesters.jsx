@@ -20,6 +20,15 @@ function CreateSemesterForm({ onCreated }) {
       setStartDate('')
       setEndDate('')
       toast.success(`${result.semester.name} created and activated.`)
+      if (result.reactivated > 0) {
+        toast.success(`${result.reactivated} inactive brother(s) moved back to active.`)
+      }
+      if (result.madeInactive > 0) {
+        toast.success(`${result.madeInactive} brother(s) inactive this semester from approved requests.`)
+      }
+      if (result.inactiveError) {
+        toast.error(`Could not update inactive statuses: ${result.inactiveError}. Fix them from Brother Detail.`)
+      }
       onCreated(result.semester)
     } catch (err) {
       if (err.message === 'active_semester_has_scheduled_events') {
