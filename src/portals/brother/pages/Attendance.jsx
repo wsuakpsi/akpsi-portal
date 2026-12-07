@@ -14,6 +14,7 @@ const EXCUSE_LABELS = {
 import Topbar from '../components/Topbar'
 import { BrotherPageSkeleton } from '../../../components/Skeleton'
 import { isOverExcusedLimit, isOverUnexcusedLimit } from '../../../lib/absences'
+import { uploadProof } from '../../../lib/proofs'
 
 function ExcuseForm({ event, onClose, onSubmitted }) {
   const [reason, setReason] = useState('')
@@ -26,11 +27,7 @@ function ExcuseForm({ event, onClose, onSubmitted }) {
     try {
       let proofUrl = null
       if (file) {
-        const path = `missing-meeting/${event.member_id}/${event.event_id}-${Date.now()}-${file.name}`
-        const { error: uploadError } = await supabase.storage.from('proofs').upload(path, file)
-        if (uploadError) throw uploadError
-        const { data: publicUrlData } = supabase.storage.from('proofs').getPublicUrl(path)
-        proofUrl = publicUrlData.publicUrl
+        proofUrl = await uploadProof('missing-meeting', event.member_id, file, event.event_id)
       }
 
       const { error: insertError } = await supabase.from('missing_meeting_forms').insert({

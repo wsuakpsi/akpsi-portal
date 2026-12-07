@@ -46,7 +46,103 @@ export async function createSemester(name, startDate, endDate, { confirm = false
     .single();
   if (insertError) return { success: false, error: insertError.message };
 
-  return { success: true, semester: inserted };
+  const rollover = await rolloverInactiveStatuses(supabase, currentActive?.id ?? null, inserted.name);
+
+  return {
+    success: true,
+    semester: inserted,
+    reactivated: rollover.reactivated,
+    madeInactive: rollover.madeInactive,
+    inactiveError: rollover.error,
+  };
+}
+
+// Inactive status lasts one semester. When a new semester starts:
+//   1. every inactive brother goes back to active, unless
+//   2. they were approved (inactive_requests, migration 0044) to go inactive
+//      "next semester" during the semester that just ended. Those brothers
+//      are set (or kept) inactive instead.
+// Failures here don't undo the semester; they're reported back so E-Board
+// can fix statuses by hand from Brother Detail.
+async function rolloverInactiveStatuses(supabase, previousSemesterId, newSemesterName) {
+  const result = { reactivated: 0, madeInactive: 0 };
+
+  const { data: inactiveMembers, error: inactiveError } = await supabase
+    .from('members')
+    .select('id')
+    .eq('status', 'inactive');
+  if (inactiveError) return { ...result, error: inactiveError.message };
+  const currentlyInactive = new Set((inactiveMembers || []).map((m) => m.id));
+
+  let requests = [];
+  if (previousSemesterId) {
+    const { data, error } = await supabase
+      .from('inactive_requests')
+      .select('id, member_id')
+      .eq('semester_id', previousSemesterId)
+      .eq('applies_to', 'next')
+      .eq('status', 'approved')
+      .is('applied_at', null);
+    if (error) return { ...result, error: error.message };
+    requests = data || [];
+  }
+  const stayingInactive = new Set(requests.map((r) => r.member_id));
+
+  const notifications = [];
+
+  // 1. Back to active.
+  const reactivateIds = [...currentlyInactive].filter((id) => !stayingInactive.has(id));
+  if (reactivateIds.length > 0) {
+    const { error } = await supabase
+      .from('members')
+      .update({ status: 'active' })
+      .in('id', reactivateIds)
+      .eq('status', 'inactive');
+    if (error) return { ...result, error: error.message };
+    result.reactivated = reactivateIds.length;
+    for (const memberId of reactivateIds) {
+      notifications.push({
+        member_id: memberId,
+        title: 'Welcome back',
+        body: `${newSemesterName} has started and your status is back to active.`,
+      });
+    }
+  }
+
+  // 2. Approved "next semester" requests.
+  if (requests.length > 0) {
+    const newlyInactiveIds = [...stayingInactive].filter((id) => !currentlyInactive.has(id));
+    if (newlyInactiveIds.length > 0) {
+      const { error } = await supabase
+        .from('members')
+        .update({ status: 'inactive' })
+        .in('id', newlyInactiveIds)
+        .in('status', ['active', 'probation']);
+      if (error) return { ...result, error: error.message };
+    }
+    result.madeInactive = stayingInactive.size;
+
+    const { error: markError } = await supabase
+      .from('inactive_requests')
+      .update({ applied_at: new Date().toISOString() })
+      .in('id', requests.map((r) => r.id));
+    if (markError) return { ...result, error: markError.message };
+
+    for (const memberId of stayingInactive) {
+      notifications.push({
+        member_id: memberId,
+        title: 'You are inactive this semester',
+        body: `Your approved inactive request is in effect for ${newSemesterName}. You'll go back to active when the semester after it starts.`,
+      });
+    }
+  }
+
+  if (notifications.length > 0) {
+    const { error } = await supabase.from('notifications').insert(notifications);
+    if (error) return { ...result, error: `Statuses updated, but notifications failed: ${error.message}` };
+  }
+
+  return result;
 }
 
 export const handler = wrapEboardHandler(createSemester, (payload) => [

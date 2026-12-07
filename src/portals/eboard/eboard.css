@@ -542,6 +542,11 @@ button {
   color: #991b1b;
 }
 
+.eboard-app .status-badge.inactive {
+  background: #e5e7eb;
+  color: #374151;
+}
+
 .eboard-app .status-badge.lower, .eboard-app .status-badge.at-limit {
   background: #dbeafe;
   color: #1e40af;
