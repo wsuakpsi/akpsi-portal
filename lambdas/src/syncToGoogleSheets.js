@@ -28,9 +28,9 @@ const SHEET_COLUMNS = [
 // that's ever been snapshotted, not just the active one.
 const ARCHIVE_COLUMNS = ['Semester', 'Snapshotted At', ...SHEET_COLUMNS];
 
-// `archive: true` is set by calculateEndOfSemesterStanding right after it
-// locks standing results (spec 14.2) — it appends a snapshot to the Archive
-// tab in addition to the normal Current Semester overwrite. Plain syncs
+// `archive: true` appends a snapshot to the Archive tab in addition to the
+// normal Current Semester overwrite. Nothing passes it automatically any more
+// (it used to run after Calculate Standing, which has been removed). Plain syncs
 // (on-demand button, nightly cron) only touch Current Semester.
 export async function syncToGoogleSheets(semesterId, { archive = false } = {}) {
   if (!semesterId) return { success: false, error: 'semesterId is required' };

@@ -40,7 +40,7 @@ async function requireCaller(event) {
 }
 
 // For endpoints only E-Board may call (manual adjustments, form review,
-// event completion, standing calculation, sheets sync).
+// event completion, sheets sync).
 export async function requireEboardCaller(event) {
   const member = await requireCaller(event);
   if (member.role !== 'eboard') throw new AuthError(403, 'E-Board access required');

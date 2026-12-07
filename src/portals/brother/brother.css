@@ -1071,10 +1071,15 @@ button {
   margin-left: 0.4rem;
   padding: 0 0.35rem;
   border-radius: 999px;
-  background: #dc2626;
-  color: #fff;
+  background: #e5e7eb;
+  color: #374151;
   font-size: 0.7rem;
   line-height: 1.2rem;
+}
+
+.tab-count.over-limit {
+  background: #dc2626;
+  color: #fff;
 }
 
 .meeting-summary {
@@ -1096,7 +1101,9 @@ button {
 
 .meeting-summary-tile.present { background: #dcfce7; color: #166534; }
 .meeting-summary-tile.excused { background: #fef3c7; color: #92400e; }
-.meeting-summary-tile.unexcused { background: #fee2e2; color: #991b1b; }
+.meeting-summary-tile.unexcused { background: #f3f4f6; color: #374151; }
+/* Red only once a count goes past the allowance (2 excused, 1 unexcused). */
+.meeting-summary-tile.over-limit { background: #fee2e2; color: #991b1b; }
 .meeting-summary-tile.active { border-color: currentColor; }
 
 .meeting-summary-count {

@@ -7,6 +7,7 @@ import { getActiveSemester, initials } from '../lib/queries'
 import { selectAllRows } from '../../../lib/selectAll'
 import Modal from '../../../components/Modal'
 import { EboardPageSkeleton } from '../../../components/Skeleton'
+import { isOverAbsenceLimit } from '../../../lib/absences'
 
 const INVITE_BROTHER_URL = import.meta.env.VITE_INVITE_BROTHER_URL
 
@@ -332,7 +333,7 @@ export default function Brothers() {
             <tbody>
               {filtered.map((m) => {
                 const counts = meetingCountsByMember[m.id] || { excused: 0, unexcused: 0 }
-                const flagged = counts.excused >= 2 || counts.unexcused >= 1
+                const flagged = isOverAbsenceLimit(counts)
                 return (
                   <tr key={m.id}>
                     <td>

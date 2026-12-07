@@ -5,6 +5,7 @@ import { supabase } from '../../../lib/supabase'
 import { getActiveSemester, formatDateTime, formatDate, initials } from '../lib/queries'
 import { selectAllRows } from '../../../lib/selectAll'
 import { EboardPageSkeleton } from '../../../components/Skeleton'
+import { isAtAbsenceLimit, isOverAbsenceLimit } from '../../../lib/absences'
 
 const LAST_SYNC_STORAGE_KEY = 'eboard.lastSheetsSyncAt'
 
@@ -128,7 +129,7 @@ export default function Overview() {
           }
 
           flagged = Object.entries(tally)
-            .filter(([, v]) => v.excused >= 2 || v.unexcused >= 1)
+            .filter(([, v]) => isOverAbsenceLimit(v) || isAtAbsenceLimit(v))
             .map(([member_id, v]) => ({ member_id, ...v }))
             .sort((a, b) => a.name.localeCompare(b.name))
         }
@@ -250,11 +251,6 @@ export default function Overview() {
           <div className="value">{totalPendingForms}</div>
           <div className="label">{totalPendingForms > 0 ? 'Needs review' : 'All caught up'}</div>
         </div>
-        <div className="stat-tile muted">
-          <div className="stat-label">Standing</div>
-          <div className="value">&mdash;</div>
-          <div className="label">Calculated end of semester</div>
-        </div>
       </div>
 
       <div className="grid-2">
@@ -310,7 +306,7 @@ export default function Overview() {
             <h2>Meeting attendance flags</h2>
             <Link className="row-link" to="/eboard/attendance">Full log &rarr;</Link>
           </div>
-          {flaggedMembers.length === 0 && <p className="empty-state">No brothers over the attendance limit.</p>}
+          {flaggedMembers.length === 0 && <p className="empty-state">No brothers at or over the absence limit (2 excused, 1 unexcused).</p>}
           {flaggedMembers.map((m) => (
             <Link key={m.member_id} to={`/eboard/brothers/${m.member_id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
               <div className="list-row">
@@ -319,8 +315,8 @@ export default function Overview() {
                   <div className="list-row-title">{m.name}</div>
                   <div className="list-row-sub">{m.excused} excused &middot; {m.unexcused} unexcused</div>
                 </div>
-                <span className={`status-badge ${m.unexcused >= 1 ? 'over-limit' : 'at-limit'}`}>
-                  {m.unexcused >= 1 ? 'Over limit' : 'At limit'}
+                <span className={`status-badge ${isOverAbsenceLimit(m) ? 'over-limit' : 'at-limit'}`}>
+                  {isOverAbsenceLimit(m) ? 'Over limit' : 'At limit'}
                 </span>
               </div>
             </Link>
