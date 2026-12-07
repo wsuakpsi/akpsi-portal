@@ -119,19 +119,6 @@ Resources:
       Events:
         Api: { Type: HttpApi, Properties: { Path: /review-form, Method: POST } }
 
-  CalculateEndOfSemesterStandingFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: src/calculateEndOfSemesterStanding.handler
-      # API Gateway HTTP APIs time out at 30s regardless of the Lambda's own
-      # limit. Keep this just under so a slow run fails visibly to the caller
-      # instead of the gateway erroring while the Lambda finishes (and locks
-      # the semester) in the background. Extra memory = faster CPU.
-      Timeout: 29
-      MemorySize: 1024
-      Events:
-        Api: { Type: HttpApi, Properties: { Path: /calculate-standing, Method: POST } }
-
   CreateSemesterFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -180,7 +167,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src/syncToGoogleSheets.handler
-      Timeout: 29 # under the 30s API Gateway ceiling, see CalculateEndOfSemesterStandingFunction
+      Timeout: 29 # API Gateway HTTP APIs time out at 30s; stay just under so slow runs fail visibly
       Events:
         Api: { Type: HttpApi, Properties: { Path: /sync-sheets, Method: POST } }
 
@@ -188,7 +175,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src/syncRushApplicationsToSheets.handler
-      Timeout: 29 # under the 30s API Gateway ceiling, see CalculateEndOfSemesterStandingFunction
+      Timeout: 29 # API Gateway HTTP APIs time out at 30s; stay just under so slow runs fail visibly
       Events:
         Api: { Type: HttpApi, Properties: { Path: /sync-rush-sheets, Method: POST } }
 
@@ -208,7 +195,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src/syncAlumniFromSheet.handler
-      Timeout: 29 # under the 30s API Gateway ceiling, see CalculateEndOfSemesterStandingFunction
+      Timeout: 29 # API Gateway HTTP APIs time out at 30s; stay just under so slow runs fail visibly
       Events:
         Api: { Type: HttpApi, Properties: { Path: /sync-alumni, Method: POST } }
 
@@ -216,7 +203,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src/graduateBrothers.handler
-      Timeout: 29 # under the 30s API Gateway ceiling, see CalculateEndOfSemesterStandingFunction
+      Timeout: 29 # API Gateway HTTP APIs time out at 30s; stay just under so slow runs fail visibly
       Events:
         Api: { Type: HttpApi, Properties: { Path: /graduate-brothers, Method: POST } }
 
@@ -246,7 +233,6 @@ Outputs:
       /cancel-event=VITE_CANCEL_EVENT_URL,
       /post-adjustment=VITE_POST_ADJUSTMENT_URL,
       /review-form=VITE_REVIEW_FORM_URL,
-      /calculate-standing=VITE_CALCULATE_STANDING_URL,
       /create-semester=VITE_CREATE_SEMESTER_URL,
       /generate-checkin-token=VITE_GENERATE_CHECKIN_TOKEN_URL,
       /record-attendance=VITE_RECORD_ATTENDANCE_URL,

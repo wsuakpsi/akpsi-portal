@@ -74,7 +74,6 @@ mapping (path appended to the base URL):
 | `VITE_CANCEL_EVENT_URL` | `/cancel-event` |
 | `VITE_POST_ADJUSTMENT_URL` | `/post-adjustment` |
 | `VITE_REVIEW_FORM_URL` | `/review-form` |
-| `VITE_CALCULATE_STANDING_URL` | `/calculate-standing` |
 | `VITE_CREATE_SEMESTER_URL` | `/create-semester` |
 | `VITE_GENERATE_CHECKIN_TOKEN_URL` | `/generate-checkin-token` |
 | `VITE_RECORD_ATTENDANCE_URL` | `/record-attendance` |

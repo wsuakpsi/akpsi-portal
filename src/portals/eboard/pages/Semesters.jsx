@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { supabase } from '../../../lib/supabase'
 import { callLambda } from '../../../lib/lambdas'
-import { formatDate } from '../lib/queries'
 import { EboardPageSkeleton } from '../../../components/Skeleton'
 
 const CREATE_SEMESTER_URL = import.meta.env.VITE_CREATE_SEMESTER_URL
@@ -129,7 +128,6 @@ export default function Semesters() {
                 <th>Start</th>
                 <th>End</th>
                 <th>Active</th>
-                <th>Standing calculated</th>
               </tr>
             </thead>
             <tbody>
@@ -139,7 +137,6 @@ export default function Semesters() {
                   <td>{s.start_date}</td>
                   <td>{s.end_date}</td>
                   <td>{s.is_active ? <span className="status-badge active">active</span> : '-'}</td>
-                  <td>{s.calculated_at ? formatDate(s.calculated_at) : 'not yet'}</td>
                 </tr>
               ))}
             </tbody>

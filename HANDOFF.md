@@ -57,7 +57,6 @@ Form + separate resume-reviewer/Slido setup:
 MVP is live with test data. Still needs a real test pass covering:
 - Full attendance flow: QR check-in → complete event → points ledger updated correctly
 - Cancel event → approved missing-meeting forms voided → brothers notified
-- Calculate standing → per-check breakdown correct, double-run guard works, Sheets archive fires
 - LTA application → first-semester block, duplicate guard, resubmission after denial
 - BiP create → resolve/escalate (note required for both) → brother sees it on profile
 - Role flip → DB constraint rejects any mismatch

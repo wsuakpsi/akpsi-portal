@@ -13,6 +13,7 @@ const EXCUSE_LABELS = {
 }
 import Topbar from '../components/Topbar'
 import { BrotherPageSkeleton } from '../../../components/Skeleton'
+import { isOverExcusedLimit, isOverUnexcusedLimit } from '../../../lib/absences'
 
 function ExcuseForm({ event, onClose, onSubmitted }) {
   const [reason, setReason] = useState('')
@@ -222,7 +223,10 @@ export default function Attendance({ profile }) {
         >
           Meetings
           {meetingCounts.unexcused > 0 && (
-            <span className="tab-count" aria-label={`${meetingCounts.unexcused} unexcused`}>
+            <span
+              className={`tab-count ${isOverUnexcusedLimit(meetingCounts.unexcused) ? 'over-limit' : ''}`}
+              aria-label={`${meetingCounts.unexcused} unexcused`}
+            >
               {meetingCounts.unexcused}
             </span>
           )}
@@ -253,7 +257,12 @@ export default function Attendance({ profile }) {
               <button
                 key={status}
                 type="button"
-                className={`meeting-summary-tile ${status} ${meetingFilter === status ? 'active' : ''}`}
+                className={`meeting-summary-tile ${status} ${
+                  (status === 'excused' && isOverExcusedLimit(meetingCounts.excused)) ||
+                  (status === 'unexcused' && isOverUnexcusedLimit(meetingCounts.unexcused))
+                    ? 'over-limit'
+                    : ''
+                } ${meetingFilter === status ? 'active' : ''}`}
                 aria-pressed={meetingFilter === status}
                 onClick={() => setMeetingFilter(meetingFilter === status ? 'all' : status)}
               >

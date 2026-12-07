@@ -46,7 +46,7 @@ function makeHandler(authenticate, coreFn, extractArgs) {
 }
 
 // For endpoints only E-Board may call: manual adjustments, form review,
-// event completion, standing calculation, sheets sync.
+// event completion, sheets sync.
 export function wrapEboardHandler(coreFn, extractArgs) {
   return makeHandler(requireEboardCaller, coreFn, extractArgs);
 }

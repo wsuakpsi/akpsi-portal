@@ -21,7 +21,7 @@ before running any business logic:
   same access token the frontend already holds from `supabase.auth
   .getSession()`. There is no separate API key.
 - `wrapEboardHandler` (postManualPointAdjustment, reviewMissingMeetingForm,
-  calculateEndOfSemesterStanding, syncToGoogleSheets, createSemester,
+  syncToGoogleSheets, createSemester,
   inviteBrother) requires the token to resolve to a member with
   `role = 'eboard'`.
 - `wrapEventManagerHandler` (completeEvent, cancelEvent, addEventToCalendar,
@@ -46,8 +46,6 @@ before running any business logic:
 |---|---|---|
 | `SUPABASE_URL` | all | Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | all | Service role key (server-side only — never expose to clients) |
-| `STANDARD_THRESHOLDS_JSON` | `calculateEndOfSemesterStanding` | Optional override of the default `{"professional":40,"service":20,"fundraising":20,"social":20,"total":100}` |
-| `LOWER_THRESHOLDS_JSON` | `calculateEndOfSemesterStanding` | Optional override of the default `{"professional":20,"service":10,"fundraising":10,"social":10,"total":50}` |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | `syncToGoogleSheets` | Full service account credentials JSON (as a string) |
 | `GOOGLE_SHEETS_SPREADSHEET_ID` | `syncToGoogleSheets` | Target spreadsheet ID |
 | `QR_CHECKIN_JWT_SECRET` | `generateCheckInToken`, `recordAttendance` (`qrHandler`) | Signs/verifies the QR check-in token. A different secret from Supabase's own JWT — this one is ours, not delegated. |
@@ -68,19 +66,14 @@ before running any business logic:
 - **`postManualPointAdjustment`**: takes an optional `category` (defaults
   to `'adjustment'`) so an officer can credit a specific standing bucket;
   the `note` field carries the officer's explanation.
-- **`calculateEndOfSemesterStanding` "active member"**: only
-  `status IN ('active', 'probation')` is evaluated. Suspended members are
-  skipped entirely — that status is sticky until an E-Board member manually
-  lifts it. The function only ever *sets* `probation`; it never reverts a
-  member back to `active`.
 - **`recordLateCancel` window**: "within 24 hours" is computed as
   `event.starts_at - now() <= 24h`, which also treats cancellations after
   the event has already started as late.
 - **`syncToGoogleSheets` tabs**: writes a fixed `Current Semester` tab,
   overwritten on every call. Pass `{ archive: true }` (or `archive: true`
   in the request body over HTTP) to also append a timestamped snapshot to
-  an `Archive` tab — `calculateEndOfSemesterStanding` does this once it
-  locks results, per spec 14.2. Plain on-demand/nightly syncs don't archive.
+  an `Archive` tab. Nothing passes it automatically; plain on-demand/nightly
+  syncs don't archive.
 - **Nightly sync**: `nightlySheetsSync.js` is a separate, unauthenticated
   entrypoint on an EventBridge schedule (`NightlySheetsSyncFunction` in
   `template.yaml`, gated by the `EnableNightlySync` parameter).

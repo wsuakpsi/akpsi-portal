@@ -65,7 +65,7 @@ export async function recordAttendance(eventId, memberId, checkInMethod, recorde
   // unexcused), a separate table from the points-bearing `attendance` one
   // above — but nothing before this wrote 'present' into it, so a checked-in
   // brother's meeting record stayed stuck at the 'unexcused' default forever.
-  // `attendance` above is still what standing calculation and points read;
+  // `attendance` above is still what points read;
   // this is purely keeping meeting_attendance's own present/excused/
   // unexcused display in sync with it. Upserting unconditionally to
   // 'present' is deliberate — showing up in person overrides a prior

@@ -13,7 +13,7 @@ wiring `.env.local` afterward is copy/paste, not guesswork.
 
 Nothing in `lambdas/src/` has ever been deployed. Until this is done, every
 "E-Board clicks a button" action in the app (point adjustments, event
-complete/cancel, attendance check-in, form review, calculate standing,
+complete/cancel, attendance check-in, form review,
 sheets sync, create semester, remove attendance, late-cancel RSVP) has
 nowhere to send its request and will fail.
 
@@ -96,12 +96,6 @@ newest/least-verified code first:
       brother-side read-only BiP view.
 - [ ] **Phase 6**: role flip promote/demote (confirmation dialog fires,
       notification arrives), status change, manual point adjustment.
-- [ ] **Phase 5**: Calculate Standing — run it once, verify the results
-      table, verify notifications went to *every* brother (not just failing
-      ones), verify `member.status` did **not** auto-change (this was a
-      deliberate spec-driven fix — see HANDOFF.md if you want to revert it),
-      run it again to confirm the double-run confirmation prompt works,
-      check the Sheets Archive tab got a snapshot.
 - [ ] **Phases 1–4** (never tested either, just older): QR check-in, manual
       check-in, remove-attendance correction, event cancel cascade
       (voids approved forms, notifies), no-show sweep on event completion,
@@ -109,9 +103,6 @@ newest/least-verified code first:
 
 ## 5. Decisions worth revisiting once you can actually see it running
 
-- [ ] `member.status` no longer auto-changes after Calculate Standing (spec
-      says this should be manual). You approved this — just flagging it's a
-      one-line revert if it turns out to be annoying in practice.
 - [ ] Spec 2.4 suggests (doesn't require) restricting the role-flip control
       to President/VP Membership only. Not built — every E-Board member can
       currently do it, consistent with how every other E-Board action in

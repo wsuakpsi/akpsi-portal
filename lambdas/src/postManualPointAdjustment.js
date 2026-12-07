@@ -4,7 +4,7 @@ import { wrapEboardHandler } from './lib/httpResponse.js';
 // points_ledger.category defaults to 'adjustment' for manually-posted rows,
 // but an officer can tag a specific category (e.g. 'fundraising') so the
 // points count toward that category's standing threshold, not just the
-// overall total — see calculateEndOfSemesterStanding.js.
+// overall total.
 // Guardrails against fat-fingered (or scripted) adjustments — a whole
 // semester's standard threshold is 100 points, so nothing legitimate needs
 // more than this in one entry.
